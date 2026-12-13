@@ -355,6 +355,7 @@
       const password = document.getElementById("password").value;
       const key = cleanName(username);
       formMessage.textContent = "";
+      formMessage.style.color = "#ff9aab";
       if (!/^[a-zA-Z0-9_-]{3,18}$/.test(username)) {
         formMessage.textContent = "Use 3-18 letters, numbers, underscores, or hyphens.";
         return;
@@ -365,6 +366,9 @@
       }
       form.dataset.busy = "true";
       document.getElementById("authSubmit").disabled = true;
+      document.getElementById("authSubmit").textContent = mode === "create" ? "CREATING PLAYER..." : "LOGGING IN...";
+      formMessage.style.color = "#9da9c5";
+      formMessage.textContent = mode === "create" ? "Saving your player on this device..." : "Checking your player...";
       try {
         const players = storedPlayers();
         if (mode === "create") {
@@ -392,10 +396,13 @@
         selectedBeast = profile.selectedBeast || "volt";
         openGame();
       } catch (error) {
+        formMessage.style.color = "#ff9aab";
         formMessage.textContent = error instanceof Error ? error.message : "Could not save your player in this browser.";
       } finally {
         form.dataset.busy = "false";
-        document.getElementById("authSubmit").disabled = false;
+        const submitButton = document.getElementById("authSubmit");
+        submitButton.disabled = false;
+        submitButton.innerHTML = mode === "create" ? 'CREATE PLAYER <span aria-hidden="true">→</span>' : 'LOG IN <span aria-hidden="true">→</span>';
       }
     });
 
