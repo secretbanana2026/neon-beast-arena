@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d18">
+  <title>RiftRun: Beastbound</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f4f7ff;
+      --muted: #9da9c5;
+      --panel: rgba(15, 22, 39, .92);
+      --line: rgba(164, 185, 232, .16);
+      --cyan: #51f3e0;
+      --pink: #ff54b7;
+      --gold: #ffd86a;
+      --bg: #090d18;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 12% 2%, rgba(35, 83, 144, .32), transparent 38rem),
+        radial-gradient(ellipse at 94% 28%, rgba(119, 36, 119, .2), transparent 34rem),
+        var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 22px 0 42px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(81, 243, 224, .45);
+      border-radius: 13px; color: var(--cyan); background: linear-gradient(145deg, rgba(81,243,224,.18), rgba(255,84,183,.12));
+      box-shadow: 0 0 24px rgba(81,243,224,.12); font-weight: 1000; font-size: 19px;
+    }
+    .brand-name { font-size: 16px; font-weight: 950; letter-spacing: .11em; }
+    .brand-name span { color: var(--cyan); }
+    .eyebrow { color: var(--cyan); font-size: 10px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; }
+    .top-note { color: var(--muted); font-size: 12px; }
+
+    .panel {
+      border: 1px solid var(--line); border-radius: 20px; background: var(--panel);
+      box-shadow: 0 24px 80px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.025);
+      backdrop-filter: blur(14px);
+    }
+    .auth-wrap { display: grid; min-height: 620px; grid-template-columns: 1.05fr .95fr; overflow: hidden; }
+    .hero {
+      position: relative; display: flex; min-height: 520px; flex-direction: column; justify-content: space-between;
+      overflow: hidden; padding: clamp(26px, 5vw, 58px); background:
+        radial-gradient(ellipse at 48% 55%, rgba(81,243,224,.13), transparent 34%),
+        linear-gradient(145deg, rgba(16, 29, 51, .9), rgba(15, 17, 35, .9));
+    }
+    .hero:before, .hero:after { position: absolute; content: ""; pointer-events: none; }
+    .hero:before {
+      width: 320px; height: 320px; right: -80px; bottom: -132px; border: 1px solid rgba(81,243,224,.22);
+      border-radius: 50%; box-shadow: 0 0 0 32px rgba(81,243,224,.035), 0 0 0 68px rgba(81,243,224,.025);
+    }
+    .hero h1 { max-width: 520px; margin: 12px 0; font-size: clamp(46px, 7vw, 84px); line-height: .91; letter-spacing: -.075em; }
+    .hero h1 em { color: var(--cyan); font-style: normal; text-shadow: 0 0 34px rgba(81,243,224,.28); }
+    .hero-copy { max-width: 420px; color: #b6c2dd; font-size: 15px; line-height: 1.7; }
+    .beast-stage { position: absolute; width: 250px; height: 250px; right: 7%; bottom: 11%; filter: drop-shadow(0 14px 28px rgba(0,0,0,.5)); }
+    .hero-bottom { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+    .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+
+    .auth-card { display: flex; flex-direction: column; justify-content: center; padding: clamp(24px, 5vw, 54px); }
+    .auth-card h2 { margin: 8px 0 8px; font-size: 30px; letter-spacing: -.045em; }
+    .subcopy { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 22px; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: rgba(4,8,17,.4); }
+    .tab { border: 0; border-radius: 8px; padding: 10px; color: var(--muted); background: transparent; cursor: pointer; font-size: 13px; font-weight: 800; }
+    .tab.active { color: var(--ink); background: #222c43; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+    label { display: block; margin: 0 0 7px; color: #d3dcf2; font-size: 12px; font-weight: 750; }
+    .field { width: 100%; margin-bottom: 16px; border: 1px solid rgba(164,185,232,.2); border-radius: 10px; outline: 0; padding: 12px 13px; color: white; background: rgba(4,8,17,.55); }
+    .field:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(81,243,224,.1); }
+    .primary, .secondary {
+      display: inline-flex; min-height: 45px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 11px;
+      padding: 11px 17px; cursor: pointer; font-weight: 900; transition: transform .15s, filter .15s, background .15s;
+    }
+    .primary { color: #08131b; background: linear-gradient(110deg, var(--cyan), #8bffb4); box-shadow: 0 7px 25px rgba(81,243,224,.16); }
+    .secondary { border: 1px solid var(--line); color: var(--ink); background: rgba(255,255,255,.055); }
+    .primary:hover, .secondary:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .wide { width: 100%; }
+    .form-message { min-height: 20px; margin: 11px 0 0; color: #ff9aab; font-size: 12px; }
+    .fineprint { margin-top: 21px; border-top: 1px solid var(--line); padding-top: 16px; color: #8895b1; font-size: 11px; line-height: 1.55; }
+
+    .game-view { display: none; }
+    .welcome-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 17px; }
+    .welcome-row h1 { margin: 4px 0 0; font-size: clamp(25px, 4vw, 36px); letter-spacing: -.05em; }
+    .player-badge { display: flex; align-items: center; gap: 10px; color: #dce5fa; font-size: 13px; }
+    .avatar { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(81,243,224,.35); border-radius: 50%; color: var(--cyan); background: rgba(81,243,224,.1); font-weight: 900; }
+    .game-grid { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 16px; align-items: start; }
+    .arena-panel { padding: 12px; overflow: hidden; }
+    .arena-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 6px 12px; }
+    .arena-top strong { font-size: 13px; letter-spacing: .05em; }
+    .live-label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; }
+    .canvas-wrap { position: relative; overflow: hidden; border: 1px solid rgba(148,185,245,.14); border-radius: 13px; background: #0c1421; }
+    canvas { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: none; }
+    .canvas-overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px;
+      background: radial-gradient(ellipse at center, rgba(7,12,22,.58), rgba(7,12,22,.15)); text-align: center;
+    }
+    .overlay-content { max-width: 360px; }
+    .overlay-content h2 { margin: 8px 0; font-size: clamp(25px,4vw,38px); letter-spacing: -.055em; }
+    .overlay-content p { margin: 0 0 16px; color: #b9c5dc; font-size: 13px; line-height: 1.55; }
+    .overlay-content .primary { min-width: 180px; }
+    .controls-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 7px 2px; color: var(--muted); font-size: 11px; }
+    .key { display: inline-grid; min-width: 21px; height: 21px; place-items: center; margin: 0 2px; border: 1px solid rgba(164,185,232,.2); border-radius: 5px; color: #dbe5fa; background: rgba(255,255,255,.04); font-size: 10px; font-weight: 800; }
+    .side-panel { padding: 18px; }
+    .side-panel h2 { margin: 0 0 5px; font-size: 17px; letter-spacing: -.03em; }
+    .side-copy { margin: 0 0 14px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .beast-list { display: grid; gap: 9px; }
+    .beast-card {
+      display: grid; width: 100%; grid-template-columns: 58px 1fr auto; align-items: center; gap: 10px; border: 1px solid var(--line);
+      border-radius: 12px; padding: 9px; color: var(--ink); background: rgba(255,255,255,.025); text-align: left; cursor: pointer;
+    }
+    .beast-card:hover { background: rgba(255,255,255,.06); }
+    .beast-card.selected { border-color: rgba(81,243,224,.65); background: rgba(81,243,224,.08); box-shadow: inset 0 0 0 1px rgba(81,243,224,.1); }
+    .beast-art { width: 58px; height: 58px; border-radius: 10px; background: radial-gradient(circle, rgba(81,243,224,.16), rgba(255,255,255,.025)); }
+    .beast-card:nth-child(2) .beast-art { background: radial-gradient(circle, rgba(255,84,183,.2), rgba(255,255,255,.025)); }
+    .beast-card:nth-child(3) .beast-art { background: radial-gradient(circle, rgba(255,216,106,.2), rgba(255,255,255,.025)); }
+    .beast-name { display: block; font-size: 12px; font-weight: 900; }
+    .beast-role { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .beast-lock { color: var(--gold); font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 17px; }
+    .stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: rgba(255,255,255,.025); }
+    .stat span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .stat strong { display: block; margin-top: 5px; font-size: 18px; }
+    .rule { height: 1px; margin: 17px 0; background: var(--line); }
+    .tips { display: grid; gap: 9px; color: #aab6d0; font-size: 10px; line-height: 1.5; }
+    .tips b { color: #e8efff; }
+    .mobile-controls { display: none; justify-content: space-between; align-items: end; margin-top: 12px; touch-action: none; }
+    .pad { display: grid; grid-template: repeat(2, 42px) / repeat(3, 42px); gap: 4px; }
+    .touch-btn { border: 1px solid rgba(164,185,232,.28); border-radius: 10px; color: white; background: rgba(29,40,63,.88); font-weight: 900; user-select: none; touch-action: none; }
+    .touch-btn:active, .touch-btn.pressed { border-color: var(--cyan); background: rgba(81,243,224,.2); }
+    .pad .up { grid-column: 2; }
+    .pad .left { grid-column: 1; grid-row: 2; }
+    .pad .down { grid-column: 2; grid-row: 2; }
+    .pad .right { grid-column: 3; grid-row: 2; }
+    .attack-btn { width: 86px; height: 70px; border-color: rgba(255,84,183,.6); border-radius: 50%; color: white; background: rgba(255,84,183,.17); box-shadow: 0 0 22px rgba(255,84,183,.12); }
+    .footer-note { margin: 17px 2px 0; color: #77839d; font-size: 10px; line-height: 1.5; }
+
+    @media (max-width: 850px) {
+      .auth-wrap { grid-template-columns: 1fr; }
+      .hero { min-height: 340px; }
+      .hero h1 { max-width: 380px; }
+      .hero-copy { max-width: 330px; }
+      .beast-stage { width: 190px; height: 190px; right: 3%; bottom: 8%; }
+      .auth-card { padding: 28px; }
+      .game-grid { grid-template-columns: 1fr; }
+      .side-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+      .side-panel > .stats, .side-panel > .rule, .side-panel > .tips { grid-column: 1 / -1; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 20px, 480px); padding-top: 12px; }
+      .topbar { margin-bottom: 13px; }
+      .top-note { font-size: 10px; text-align: right; }
+      .auth-wrap { min-height: 0; }
+      .hero { min-height: 300px; padding: 25px 22px; }
+      .hero h1 { max-width: 270px; font-size: 53px; }
+      .hero-copy { max-width: 270px; font-size: 12px; }
+      .beast-stage { width: 133px; height: 133px; right: 0; bottom: 12%; opacity: .9; }
+      .hero-bottom { font-size: 10px; }
+      .auth-card { padding: 24px 20px; }
+      .welcome-row { align-items: flex-start; }
+      .player-badge { font-size: 11px; }
+      .arena-panel { padding: 8px; }
+      .canvas-wrap { border-radius: 9px; }
+      .controls-hint { font-size: 9px; }
+      .mobile-controls { display: flex; }
+      .side-panel { display: block; padding: 15px; }
+      .beast-list { grid-template-columns: 1fr; }
+      .side-panel > .stats, .side-panel > .rule, .side-panel > .tips { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">R</div>
+        <div class="brand-name">RIFT<span>RUN</span></div>
+      </div>
+      <div class="top-note">BEASTBOUND // ARENA SURVIVAL</div>
+    </header>
+
+    <section class="auth-wrap panel" id="authView">
+      <div class="hero">
+        <div>
+          <div class="eyebrow">The rift is open</div>
+          <h1>DROP IN.<br><em>POWER UP.</em></h1>
+          <p class="hero-copy">Pick your battle-beast. Outlast the arena. Build your legend one wild wave at a time.</p>
+        </div>
+        <svg class="beast-stage" viewBox="0 0 260 260" role="img" aria-label="Original neon battle creature">
+          <defs>
+            <linearGradient id="fur" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#7fffea"/><stop offset="1" stop-color="#3283ff"/></linearGradient>
+            <linearGradient id="horn" x1="0" x2="1"><stop stop-color="#fff3a1"/><stop offset="1" stop-color="#ff54b7"/></linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <circle cx="130" cy="142" r="95" fill="#51f3e0" opacity=".06"/>
+          <path d="M56 153 38 90l49 28 24-55 28 47 45-28-10 53 37 31-47 15-5 50-42-27-43 27-4-48-45-14z" fill="url(#fur)" stroke="#d3fff8" stroke-width="3"/>
+          <path d="m93 83-7-48 38 31M153 75l31-44-4 60" fill="url(#horn)" stroke="#fff1d2" stroke-width="4" stroke-linejoin="round"/>
+          <path d="m85 132 32 4-19 18zM144 136l30-7-15 24z" fill="#fff" filter="url(#glow)"/>
+          <circle cx="104" cy="140" r="5" fill="#152031"/><circle cx="160" cy="140" r="5" fill="#152031"/>
+          <path d="M111 171q20 16 39-2" fill="none" stroke="#132238" stroke-width="6" stroke-linecap="round"/>
+          <path d="m44 191-22 14 29 2m166-54 25-2-18 17" fill="none" stroke="#51f3e0" stroke-width="7" stroke-linecap="round"/>
+          <path d="m62 104-14-27 30 12m117 2 22-27-6 39" fill="none" stroke="#fff" stroke-width="3" opacity=".75"/>
+        </svg>
+        <div class="hero-bottom"><span class="pulse"></span> FAST ROUNDS. BIG BEAST ENERGY.</div>
+      </div>
+      <div class="auth-card">
+        <div class="eyebrow">Your arena awaits</div>
+        <h2 id="authTitle">Create your player</h2>
+        <p class="subcopy" id="authCopy">Choose a username and password to save your best runs on this device.</p>
+        <div class="tabs" role="tablist" aria-label="Player account">
+          <button class="tab active" id="createTab" type="button" role="tab" aria-selected="true">Create player</button>
+          <button class="tab" id="loginTab" type="button" role="tab" aria-selected="false">Log in</button>
+        </div>
+        <form id="authForm">
+          <label for="username">Username</label>
+          <input class="field" id="username" name="username" minlength="3" maxlength="18" autocomplete="username" placeholder="Your player name" required>
+          <label for="password">Password</label>
+          <input class="field" id="password" name="password" type="password" minlength="4" autocomplete="current-password" placeholder="At least 4 characters" required>
+          <button class="primary wide" id="authSubmit" type="submit">CREATE PLAYER <span aria-hidden="true">→</span></button>
+          <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+        </form>
+        <div class="fineprint">Your save stays in this browser on this device. This demo has no online accounts or cross-device syncing. Use a made-up password, not one you use elsewhere.</div>
+      </div>
+    </section>
+
+    <section class="game-view" id="gameView">
+      <div class="welcome-row">
+        <div><div class="eyebrow">Rift sector 07 // live</div><h1>Ready to run it back?</h1></div>
+        <div class="player-badge"><span class="avatar" id="avatar">P</span><span id="playerName">Player</span><button class="secondary" id="logoutButton" type="button">Log out</button></div>
+      </div>
+      <div class="game-grid">
+        <section class="arena-panel panel">
+          <div class="arena-top"><strong>THE SHATTER ZONE</strong><span class="live-label"><span class="pulse"></span> SURVIVE THE RIFT</span></div>
+          <div class="canvas-wrap">
+            <canvas id="arena" width="960" height="540" aria-label="Battle arena game"></canvas>
+            <div class="canvas-overlay" id="gameOverlay">
+              <div class="overlay-content">
+                <div class="eyebrow" id="overlayEyebrow">Choose your beast</div>
+                <h2 id="overlayTitle">Your next run starts here.</h2>
+                <p id="overlayCopy">Move fast, tag the rift-creeps, and scoop up their energy cores. How many waves can you clear?</p>
+                <button class="primary" id="startButton" type="button">START RUN <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="controls-hint">
+            <span><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> move</span>
+            <span><span class="key">SPACE</span> or click to strike</span>
+            <span>Mobile: pad + strike</span>
+          </div>
+          <div class="mobile-controls" aria-label="Touch controls">
+            <div class="pad">
+              <button class="touch-btn up" data-key="ArrowUp" aria-label="Move up">▲</button>
+              <button class="touch-btn left" data-key="ArrowLeft" aria-label="Move left">◀</button>
+              <button class="touch-btn down" data-key="ArrowDown" aria-label="Move down">▼</button>
+              <button class="touch-btn right" data-key="ArrowRight" aria-label="Move right">▶</button>
+            </div>
+            <button class="touch-btn attack-btn" id="touchAttack" aria-label="Attack">STRIKE</button>
+          </div>
+        </section>
+        <aside class="side-panel panel">
+          <div>
+            <h2>Choose your beast</h2>
+            <p class="side-copy">Every beast has its own battle style. Unlock more by clearing waves.</p>
+            <div class="beast-list" id="beastList"></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><span>Best wave</span><strong id="bestWave">0</strong></div>
+            <div class="stat"><span>Energy cores</span><strong id="coreCount">0</strong></div>
+          </div>
+          <div class="rule"></div>
+          <div class="tips">
+            <div><b>MOVE:</b> Dodge the rift-creeps before they close in.</div>
+            <div><b>STRIKE:</b> Your beast auto-locks the closest creep in range.</div>
+            <div><b>COLLECT:</b> Sweep up glowing cores to grow your score.</div>
+          </div>
+        </aside>
+      </div>
+      <p class="footer-note">RiftRun is an original, offline browser game prototype. Your progress is saved only in this browser.</p>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+    const STORE_KEY = "riftrun.players.v1";
+    const beasts = [
+      { id: "volt", name: "Voltiger", role: "Quick striker", color: "#51f3e0", unlock: 0, speed: 245, range: 102, rate: .36, art: "bolt" },
+      { id: "blaze", name: "Emberclaw", role: "Heavy hitter", color: "#ff54b7", unlock: 4, speed: 205, range: 122, rate: .48, art: "flame" },
+      { id: "nova", name: "NovaHorn", role: "Core collector", color: "#ffd86a", unlock: 9, speed: 225, range: 110, rate: .41, art: "star" }
+    ];
+    const authView = document.getElementById("authView");
+    const gameView = document.getElementById("gameView");
+    const form = document.getElementById("authForm");
+    const formMessage = document.getElementById("formMessage");
+    const canvas = document.getElementById("arena");
+    const ctx = canvas.getContext("2d");
+    let mode = "create";
+    let playerName = "";
+    let profile = null;
+    let selectedBeast = "volt";
+    let game = null;
+    let animationId = 0;
+    let lastFrame = 0;
+    let attackQueued = false;
+    const keys = new Set();
+    const pointerKeys = new Set();
+    const storedPlayers = () => {
+      try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); }
+      catch { return {}; }
+    };
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      const creating = mode === "create";
+      document.getElementById("createTab").classList.toggle("active", creating);
+      document.getElementById("loginTab").classList.toggle("active", !creating);
+      document.getElementById("createTab").setAttribute("aria-selected", String(creating));
+      document.getElementById("loginTab").setAttribute("aria-selected", String(!creating));
+      document.getElementById("authTitle").textContent = creating ? "Create your player" : "Welcome back";
+      document.getElementById("authCopy").textContent = creating
+        ? "Choose a username and password to save your best runs on this device."
+        : "Log in on this browser to pick up where you left off.";
+      document.getElementById("authSubmit").innerHTML = creating ? 'CREATE PLAYER <span aria-hidden="true">→</span>' : 'LOG IN <span aria-hidden="true">→</span>';
+      document.getElementById("password").autocomplete = creating ? "new-password" : "current-password";
+      formMessage.textContent = "";
+    }
+
+    document.getElementById("createTab").addEventListener("click", () => setMode("create"));
+    document.getElementById("loginTab").addEventListener("click", () => setMode("login"));
+
+    async function passwordDigest(password, salt) {
+      if (!window.crypto || !crypto.subtle) throw new Error("Secure password hashing is unavailable in this browser. Open the game from localhost or a secure website.");
+      const encoder = new TextEncoder();
+      const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: encoder.encode(salt), iterations: 120000, hash: "SHA-256" }, material, 256);
+      return Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, "0")).join("");
+    }
+
+    function cleanName(value) { return value.trim().toLowerCase(); }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (form.dataset.busy === "true") return;
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      const key = cleanName(username);
+      formMessage.textContent = "";
+      if (!/^[a-zA-Z0-9_-]{3,18}$/.test(username)) {
+        formMessage.textContent = "Use 3-18 letters, numbers, underscores, or hyphens.";
+        return;
+      }
+      if (password.length < 4) {
+        formMessage.textContent = "Password must be at least 4 characters.";
+        return;
+      }
+      form.dataset.busy = "true";
+      document.getElementById("authSubmit").disabled = true;
+      try {
+        const players = storedPlayers();
+        if (mode === "create") {
+          if (players[key]) {
+            formMessage.textContent = "That username already exists on this device. Log in instead.";
+            return;
+          }
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const saltHex = Array.from(salt, byte => byte.toString(16).padStart(2, "0")).join("");
+          players[key] = { salt: saltHex, passwordHash: await passwordDigest(password, saltHex), progress: { bestWave: 0, cores: 0, selectedBeast: "volt" } };
+          localStorage.setItem(STORE_KEY, JSON.stringify(players));
+        } else {
+          if (!players[key]) {
+            formMessage.textContent = "No local player found with that username. Create a player first.";
+            return;
+          }
+          const check = await passwordDigest(password, players[key].salt);
+          if (check !== players[key].passwordHash) {
+            formMessage.textContent = "That password doesn't match this local player.";
+            return;
+          }
+        }
+        playerName = username;
+        profile = storedPlayers()[key].progress;
+        selectedBeast = profile.selectedBeast || "volt";
+        openGame();
+      } catch (error) {
+        formMessage.textContent = error instanceof Error ? error.message : "Could not save your player in this browser.";
+      } finally {
+        form.dataset.busy = "false";
+        document.getElementById("authSubmit").disabled = false;
+      }
+    });
+
+    function saveProgress() {
+      if (!playerName || !profile) return;
+      const players = storedPlayers();
+      const key = cleanName(playerName);
+      if (!players[key]) throw new Error("The local player save is missing.");
+      players[key].progress = profile;
+      localStorage.setItem(STORE_KEY, JSON.stringify(players));
+      renderSidebar();
+    }
+
+    function openGame() {
+      authView.style.display = "none";
+      gameView.style.display = "block";
+      document.getElementById("playerName").textContent = playerName;
+      document.getElementById("avatar").textContent = playerName.charAt(0).toUpperCase();
+      renderBeasts();
+      renderSidebar();
+      drawIdleArena();
+    }
+
+    document.getElementById("logoutButton").addEventListener("click", () => {
+      stopRun();
+      profile = null;
+      playerName = "";
+      gameView.style.display = "none";
+      authView.style.display = "grid";
+      document.getElementById("password").value = "";
+      document.getElementById("username").value = "";
+      setMode("login");
+    });
+
+    function renderSidebar() {
+      document.getElementById("bestWave").textContent = profile.bestWave || 0;
+      document.getElementById("coreCount").textContent = profile.cores || 0;
+      renderBeasts();
+    }
+
+    function beastSvg(beast) {
+      const color = beast.color;
+      let feature = "";
+      if (beast.art === "bolt") feature = '<path d="m33 9-12 22h12l-5 20 18-27H34l8-15z" fill="#102137"/>';
+      if (beast.art === "flame") feature = '<path d="M31 48c-15-9-3-18 1-27 1 8 8 9 6 15 7-5 8-11 5-18 15 18 10 32-2 34-4 1-7-1-10-4z" fill="#102137"/>';
+      if (beast.art === "star") feature = '<path d="m35 8 5 17 17 2-13 11 4 17-14-9-15 9 5-17L11 27l18-2z" fill="#102137"/>';
+      return `<svg class="beast-art" viewBox="0 0 70 70" role="img" aria-label="${beast.name}"><path d="m11 43 2-20 14 7 9-20 8 20 15-7-3 21 5 8-15 1-11 9-12-9-15-2z" fill="${color}" stroke="#eafcff" stroke-width="2" stroke-linejoin="round"/><circle cx="27" cy="39" r="3" fill="#101a2b"/><circle cx="45" cy="39" r="3" fill="#101a2b"/>${feature}</svg>`;
+    }
+
+    function renderBeasts() {
+      const host = document.getElementById("beastList");
+      host.replaceChildren();
+      beasts.forEach(beast => {
+        const unlocked = (profile?.bestWave || 0) >= beast.unlock;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `beast-card${beast.id === selectedBeast ? " selected" : ""}`;
+        button.disabled = !unlocked || game?.running;
+        button.setAttribute("aria-pressed", String(beast.id === selectedBeast));
+        button.innerHTML = `${beastSvg(beast)}<span><span class="beast-name">${beast.name}</span><span class="beast-role">${beast.role}</span></span><span class="beast-lock">${unlocked ? (beast.id === selectedBeast ? "SELECTED" : "READY") : `WAVE ${beast.unlock}`}</span>`;
+        button.addEventListener("click", () => {
+          if (!unlocked || game?.running) return;
+          selectedBeast = beast.id;
+          profile.selectedBeast = beast.id;
+          saveProgress();
+          drawIdleArena();
+        });
+        host.append(button);
+      });
+    }
+
+    function drawIdleArena() {
+      const temp = { player: { x: 480, y: 280, invulnerable: 0 }, enemies: [], cores: [], wave: 0, score: 0, flash: 0, attack: 0, running: false };
+      drawScene(temp);
+      document.getElementById("gameOverlay").style.display = "flex";
+    }
+
+    function startRun() {
+      if (!profile) return;
+      game = {
+        player: { x: 480, y: 270, hp: 100, maxHp: 100, invulnerable: 0 },
+        enemies: [], cores: [], wave: 1, score: 0, kills: 0, attack: 0, attackFlash: 0,
+        spawnLeft: 5, transition: 1.2, running: true, lastDamage: 0, hitFlash: 0, elapsed: 0
+      };
+      keys.clear();
+      pointerKeys.clear();
+      attackQueued = false;
+      document.getElementById("gameOverlay").style.display = "none";
+      lastFrame = performance.now();
+      cancelAnimationFrame(animationId);
+      animationId = requestAnimationFrame(frame);
+    }
+
+    document.getElementById("startButton").addEventListener("click", startRun);
+    function stopRun() {
+      if (game) game.running = false;
+      cancelAnimationFrame(animationId);
+      game = null;
+    }
+
+    function finishRun() {
+      if (!game || !game.running) return;
+      game.running = false;
+      profile.bestWave = Math.max(profile.bestWave || 0, Math.max(0, game.wave - (game.player.hp <= 0 ? 1 : 0)));
+      saveProgress();
+      renderBeasts();
+      document.getElementById("overlayEyebrow").textContent = "Run complete";
+      document.getElementById("overlayTitle").textContent = game.player.hp <= 0 ? "The rift got you." : "Nice run!";
+      document.getElementById("overlayCopy").textContent = `You cleared ${Math.max(0, game.wave - (game.player.hp <= 0 ? 1 : 0))} wave${game.wave === 2 ? "" : "s"} and collected ${game.score} energy cores. Your best wave is ${profile.bestWave}.`;
+      document.getElementById("startButton").innerHTML = 'RUN IT BACK <span aria-hidden="true">→</span>';
+      document.getElementById("gameOverlay").style.display = "flex";
+      drawScene(game);
+    }
+
+    function frame(now) {
+      if (!game || !game.running) return;
+      const dt = Math.min((now - lastFrame) / 1000, .04);
+      lastFrame = now;
+      update(dt);
+      drawScene(game);
+      if (game.running) animationId = requestAnimationFrame(frame);
+    }
+
+    function held(...names) { return names.some(name => keys.has(name) || pointerKeys.has(name)); }
+
+    function update(dt) {
+      const g = game;
+      const p = g.player;
+      const beast = beasts.find(item => item.id === selectedBeast) || beasts[0];
+      g.elapsed += dt;
+      p.invulnerable = Math.max(0, p.invulnerable - dt);
+      g.attack = Math.max(0, g.attack - dt);
+      g.attackFlash = Math.max(0, g.attackFlash - dt);
+      g.hitFlash = Math.max(0, g.hitFlash - dt);
+      if (g.transition > 0) {
+        g.transition -= dt;
+      } else {
+        if (g.spawnLeft <= 0 && g.enemies.length === 0) {
+          g.transition = 1.6;
+          g.wave += 1;
+          g.spawnLeft = Math.min(3 + g.wave * 2, 18);
+        }
+        if (g.spawnLeft > 0) {
+          g.spawnTimer = (g.spawnTimer || 0) - dt;
+          if (g.spawnTimer <= 0) {
+            spawnEnemy();
+            g.spawnLeft -= 1;
+            g.spawnTimer = Math.max(.32, .95 - g.wave * .035);
+          }
+        }
+      }
+      let dx = (held("ArrowRight", "d", "D") ? 1 : 0) - (held("ArrowLeft", "a", "A") ? 1 : 0);
+      let dy = (held("ArrowDown", "s", "S") ? 1 : 0) - (held("ArrowUp", "w", "W") ? 1 : 0);
+      const length = Math.hypot(dx, dy) || 1;
+      p.x = Math.max(34, Math.min(926, p.x + (dx / length) * beast.speed * dt));
+      p.y = Math.max(48, Math.min(490, p.y + (dy / length) * beast.speed * dt));
+      if (attackQueued || held(" ", "Space")) {
+        attackQueued = false;
+        if (g.attack <= 0) {
+          g.attack = beast.rate;
+          g.attackFlash = .18;
+          attack(beast);
+        }
+      }
+      g.enemies.forEach(enemy => {
+        const vx = p.x - enemy.x;
+        const vy = p.y - enemy.y;
+        const dist = Math.hypot(vx, vy) || 1;
+        enemy.x += (vx / dist) * enemy.speed * dt;
+        enemy.y += (vy / dist) * enemy.speed * dt;
+        enemy.bob += dt * 5;
+        if (dist < 28 && g.elapsed - g.lastDamage > .8 && p.invulnerable <= 0) {
+          p.hp -= Math.min(18 + g.wave, 28);
+          p.invulnerable = .45;
+          g.lastDamage = g.elapsed;
+          g.hitFlash = .2;
+        }
+      });
+      g.cores = g.cores.filter(core => {
+        core.life -= dt;
+        if (Math.hypot(core.x - p.x, core.y - p.y) < 28) {
+          g.score += 1;
+          profile.cores = (profile.cores || 0) + 1;
+          if (g.score % 5 === 0) saveProgress();
+          return false;
+        }
+        return core.life > 0;
+      });
+      if (p.hp <= 0) finishRun();
+    }
+
+    function spawnEnemy() {
+      const edge = Math.floor(Math.random() * 4);
+      let x = edge === 0 ? 20 : edge === 1 ? 940 : 50 + Math.random() * 860;
+      let y = edge === 2 ? 35 : edge === 3 ? 505 : 55 + Math.random() * 430;
+      const scale = 1 + Math.min(game.wave * .035, .6);
+      game.enemies.push({ x, y, speed: (55 + Math.random() * 22 + game.wave * 2) * scale, radius: 17, bob: Math.random() * 5, color: Math.random() < .5 ? "#ff638c" : "#b76bff" });
+    }
+
+    function attack(beast) {
+      const p = game.player;
+      const candidates = game.enemies
+        .map((enemy, index) => ({ enemy, index, dist: Math.hypot(enemy.x - p.x, enemy.y - p.y) }))
+        .filter(item => item.dist < beast.range)
+        .sort((a, b) => a.dist - b.dist);
+      const target = candidates[0];
+      if (!target) return;
+      const [enemy] = game.enemies.splice(target.index, 1);
+      game.kills += 1;
+      game.cores.push({ x: enemy.x, y: enemy.y, life: 9, phase: Math.random() * Math.PI * 2 });
+    }
+
+    function drawScene(g) {
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, "#111c2c"); bg.addColorStop(1, "#101126");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.strokeStyle = "rgba(140,179,229,.08)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y <= h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      ctx.strokeStyle = "rgba(81,243,224,.13)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(w / 2, h / 2, 320, 175, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      drawRift(480, 270, g.elapsed || 0);
+      (g.cores || []).forEach(core => {
+        const pulse = 1 + Math.sin((g.elapsed || 0) * 5 + core.phase) * .15;
+        ctx.save(); ctx.translate(core.x, core.y); ctx.rotate(Math.PI / 4); ctx.scale(pulse, pulse);
+        ctx.shadowBlur = 18; ctx.shadowColor = "#ffd86a"; ctx.fillStyle = "#ffe891";
+        ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+      });
+      (g.enemies || []).forEach(enemy => drawEnemy(enemy));
+      drawPlayer(g.player, g.attackFlash > 0, g.hitFlash > 0);
+      if (g.running) drawHud(g);
+    }
+
+    function drawRift(x, y, time) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(time * .08);
+      ctx.strokeStyle = "rgba(183,107,255,.24)"; ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath(); ctx.ellipse(0, 0, 92 + i * 18, 30 + i * 9, i * .65, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+      const glow = ctx.createRadialGradient(x, y, 4, x, y, 75);
+      glow.addColorStop(0, "rgba(183,107,255,.16)"); glow.addColorStop(1, "rgba(183,107,255,0)");
+      ctx.fillStyle = glow; ctx.fillRect(x - 80, y - 80, 160, 160);
+    }
+
+    function drawEnemy(enemy) {
+      ctx.save(); ctx.translate(enemy.x, enemy.y + Math.sin(enemy.bob) * 2);
+      ctx.shadowBlur = 17; ctx.shadowColor = enemy.color;
+      ctx.fillStyle = enemy.color; ctx.beginPath();
+      ctx.moveTo(-17, -8); ctx.lineTo(-8, -18); ctx.lineTo(3, -13); ctx.lineTo(15, -16);
+      ctx.lineTo(18, 0); ctx.lineTo(9, 15); ctx.lineTo(-8, 17); ctx.lineTo(-18, 6); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = "#17152b";
+      ctx.fillRect(-9, -3, 5, 5); ctx.fillRect(6, -3, 5, 5);
+      ctx.fillStyle = "#fff"; ctx.fillRect(-8, -2, 2, 2); ctx.fillRect(7, -2, 2, 2);
+      ctx.restore();
+    }
+
+    function drawPlayer(player, attacking, hit) {
+      const beast = beasts.find(item => item.id === selectedBeast) || beasts[0];
+      ctx.save(); ctx.translate(player.x, player.y);
+      if (hit && Math.floor(performance.now() / 60) % 2 === 0) ctx.globalAlpha = .45;
+      ctx.shadowBlur = 24; ctx.shadowColor = beast.color;
+      if (attacking) {
+        ctx.strokeStyle = beast.color; ctx.globalAlpha *= .8; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(0, 0, beast.range * .68, -.75, .75); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = beast.color; ctx.beginPath();
+      ctx.moveTo(-19, -10); ctx.lineTo(-9, -21); ctx.lineTo(0, -13); ctx.lineTo(10, -21);
+      ctx.lineTo(20, -8); ctx.lineTo(18, 12); ctx.lineTo(7, 20); ctx.lineTo(-9, 18); ctx.lineTo(-20, 7); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#0e1b2b"; ctx.fillRect(-10, -4, 6, 6); ctx.fillRect(5, -4, 6, 6);
+      ctx.fillStyle = "#fff"; ctx.fillRect(-9, -3, 2, 2); ctx.fillRect(6, -3, 2, 2);
+      ctx.restore();
+    }
+
+    function drawHud(g) {
+      const p = g.player;
+      ctx.save();
+      ctx.fillStyle = "rgba(6,10,19,.78)"; ctx.fillRect(16, 15, 178, 62);
+      ctx.fillStyle = "#51f3e0"; ctx.font = "900 17px system-ui"; ctx.fillText(`WAVE ${String(g.wave).padStart(2, "0")}`, 28, 38);
+      ctx.fillStyle = "rgba(255,255,255,.13)"; ctx.fillRect(28, 51, 142, 9);
+      ctx.fillStyle = p.hp > 35 ? "#51f3e0" : "#ff638c"; ctx.fillRect(28, 51, 142 * Math.max(0, p.hp / p.maxHp), 9);
+      ctx.fillStyle = "#dce5fa"; ctx.font = "700 10px system-ui"; ctx.fillText(`HP ${Math.max(0, Math.ceil(p.hp))}%`, 28, 72);
+      ctx.textAlign = "right"; ctx.fillStyle = "#ffe891"; ctx.font = "900 14px system-ui"; ctx.fillText(`◆ ${g.score}`, 937, 32);
+      if (g.transition > 0 && g.wave > 0) {
+        ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,.82)"; ctx.font = "900 18px system-ui";
+        ctx.fillText(g.spawnLeft > 0 ? `WAVE ${String(g.wave).padStart(2, "0")}` : "RIFT CLEARED", 480, 69);
+      }
+      ctx.restore();
+    }
+
+    function pointerAttack() {
+      if (game?.running) attackQueued = true;
+    }
+    canvas.addEventListener("pointerdown", event => { event.preventDefault(); pointerAttack(); });
+    document.getElementById("touchAttack").addEventListener("pointerdown", event => { event.preventDefault(); pointerAttack(); });
+    document.querySelectorAll(".touch-btn[data-key]").forEach(button => {
+      const key = button.dataset.key;
+      const down = event => { event.preventDefault(); pointerKeys.add(key); button.classList.add("pressed"); };
+      const up = event => { event.preventDefault(); pointerKeys.delete(key); button.classList.remove("pressed"); };
+      button.addEventListener("pointerdown", down);
+      button.addEventListener("pointerup", up);
+      button.addEventListener("pointercancel", up);
+      button.addEventListener("pointerleave", up);
+    });
+    window.addEventListener("keydown", event => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+      keys.add(event.key);
+      if (event.key === " " && !event.repeat) attackQueued = true;
+    });
+    window.addEventListener("keyup", event => keys.delete(event.key));
+    window.addEventListener("blur", () => { keys.clear(); pointerKeys.clear(); });
+
+    drawIdleArena();
+  </script>
+</body>
+</html>
