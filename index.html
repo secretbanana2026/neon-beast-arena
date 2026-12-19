@@ -115,7 +115,7 @@
     .side-panel { padding: 18px; }
     .side-panel h2 { margin: 0 0 5px; font-size: 17px; letter-spacing: -.03em; }
     .side-copy { margin: 0 0 14px; color: var(--muted); font-size: 11px; line-height: 1.5; }
-    .beast-list { display: grid; gap: 9px; }
+    .beast-list { display: grid; max-height: 490px; gap: 9px; overflow-y: auto; padding-right: 4px; }
     .beast-card {
       display: grid; width: 100%; grid-template-columns: 58px 1fr auto; align-items: center; gap: 10px; border: 1px solid var(--line);
       border-radius: 12px; padding: 9px; color: var(--ink); background: rgba(255,255,255,.025); text-align: left; cursor: pointer;
@@ -271,11 +271,11 @@
         <aside class="side-panel panel">
           <div>
             <h2>Choose your beast</h2>
-            <p class="side-copy">Every beast has its own battle style. Unlock more by clearing waves.</p>
+            <p class="side-copy">Every beast has its own battle style. Clear arena waves to reach levels 10–100 and unlock the full roster.</p>
             <div class="beast-list" id="beastList"></div>
           </div>
           <div class="stats">
-            <div class="stat"><span>Best wave</span><strong id="bestWave">0</strong></div>
+            <div class="stat"><span>Best level</span><strong id="bestWave">0</strong></div>
             <div class="stat"><span>Energy cores</span><strong id="coreCount">0</strong></div>
           </div>
           <div class="rule"></div>
@@ -296,7 +296,17 @@
     const beasts = [
       { id: "volt", name: "Voltiger", role: "Quick striker", color: "#51f3e0", unlock: 0, speed: 245, range: 102, rate: .36, art: "bolt" },
       { id: "blaze", name: "Emberclaw", role: "Heavy hitter", color: "#ff54b7", unlock: 4, speed: 205, range: 122, rate: .48, art: "flame" },
-      { id: "nova", name: "NovaHorn", role: "Core collector", color: "#ffd86a", unlock: 9, speed: 225, range: 110, rate: .41, art: "star" }
+      { id: "nova", name: "NovaHorn", role: "Core collector", color: "#ffd86a", unlock: 9, speed: 225, range: 110, rate: .41, art: "star" },
+      { id: "prism", name: "Prismfang", role: "Rift splitter", color: "#c38bff", unlock: 10, speed: 235, range: 125, rate: .36, art: "prism" },
+      { id: "dusk", name: "Duskwing", role: "Speed hunter", color: "#8e91ff", unlock: 20, speed: 278, range: 112, rate: .31, art: "wing" },
+      { id: "iron", name: "Ironmaw", role: "Armored brawler", color: "#ff9866", unlock: 30, speed: 210, range: 158, rate: .43, art: "armor" },
+      { id: "tide", name: "Tidebyte", role: "Wave runner", color: "#55baff", unlock: 40, speed: 260, range: 132, rate: .34, art: "fin" },
+      { id: "thorn", name: "Thornback", role: "Wild defender", color: "#8cf078", unlock: 50, speed: 238, range: 155, rate: .39, art: "thorn" },
+      { id: "frost", name: "Frostflare", role: "Ice striker", color: "#a9f4ff", unlock: 60, speed: 248, range: 148, rate: .32, art: "ice" },
+      { id: "storm", name: "Stormpelt", role: "Storm chaser", color: "#f6e477", unlock: 70, speed: 286, range: 138, rate: .29, art: "storm" },
+      { id: "void", name: "Voidclaw", role: "Shadow stalker", color: "#e17bff", unlock: 80, speed: 265, range: 172, rate: .31, art: "void" },
+      { id: "starforge", name: "Starforge", role: "Cosmic breaker", color: "#ff9acb", unlock: 90, speed: 278, range: 180, rate: .27, art: "forge" },
+      { id: "riftwarden", name: "Riftwarden", role: "Arena legend", color: "#fff1a1", unlock: 100, speed: 300, range: 190, rate: .24, art: "crown" }
     ];
     const authView = document.getElementById("authView");
     const gameView = document.getElementById("gameView");
@@ -445,11 +455,22 @@
 
     function beastSvg(beast) {
       const color = beast.color;
-      let feature = "";
-      if (beast.art === "bolt") feature = '<path d="m33 9-12 22h12l-5 20 18-27H34l8-15z" fill="#102137"/>';
-      if (beast.art === "flame") feature = '<path d="M31 48c-15-9-3-18 1-27 1 8 8 9 6 15 7-5 8-11 5-18 15 18 10 32-2 34-4 1-7-1-10-4z" fill="#102137"/>';
-      if (beast.art === "star") feature = '<path d="m35 8 5 17 17 2-13 11 4 17-14-9-15 9 5-17L11 27l18-2z" fill="#102137"/>';
-      return `<svg class="beast-art" viewBox="0 0 70 70" role="img" aria-label="${beast.name}"><path d="m11 43 2-20 14 7 9-20 8 20 15-7-3 21 5 8-15 1-11 9-12-9-15-2z" fill="${color}" stroke="#eafcff" stroke-width="2" stroke-linejoin="round"/><circle cx="27" cy="39" r="3" fill="#101a2b"/><circle cx="45" cy="39" r="3" fill="#101a2b"/>${feature}</svg>`;
+      const details = {
+        bolt: '<path d="m33 9-12 22h12l-5 20 18-27H34l8-15z" fill="#102137"/>',
+        flame: '<path d="M31 48c-15-9-3-18 1-27 1 8 8 9 6 15 7-5 8-11 5-18 15 18 10 32-2 34-4 1-7-1-10-4z" fill="#102137"/>',
+        star: '<path d="m35 8 5 17 17 2-13 11 4 17-14-9-15 9 5-17L11 27l18-2z" fill="#102137"/>',
+        prism: '<path d="m35 10 10 12-10 7-10-7z" fill="#102137" stroke="#fff" stroke-width="1.5"/><path d="m35 10 0 19m-10-7 20 0" stroke="#fff" stroke-width="1"/>',
+        wing: '<path d="m11 28-8-10 4 18 6 4m48-12 8-10-4 18-6 4" fill="none" stroke="#fff" stroke-width="2"/>',
+        armor: '<path d="m17 30 8-8 7 5-8 9zm36 0-8-8-7 5 8 9z" fill="#fff" opacity=".8"/><path d="m22 49 13 8 13-8" fill="none" stroke="#102137" stroke-width="3"/>',
+        fin: '<path d="m14 36-9-9 4 17m47-8 9-9-4 17" fill="none" stroke="#fff" stroke-width="3"/><path d="m35 10 5 11-5 6-5-6z" fill="#fff"/>',
+        thorn: '<path d="m20 23-5-11 13 6m22 5 5-11-13 6m-20 28-10 3 12 5m26-8 10 3-12 5" fill="#fff" stroke="#102137" stroke-width="1.5"/>',
+        ice: '<path d="m35 8 4 13-4 6-4-6zm-18 17 12 5 3 7-8-1zm36 0-12 5-3 7 8-1" fill="#fff"/>',
+        storm: '<path d="m15 19 9 7-7 4 8 4m30-15-9 7 7 4-8 4" fill="none" stroke="#fff" stroke-width="2.5"/><path d="m35 8 4 9-5 4 6 7" fill="none" stroke="#102137" stroke-width="3"/>',
+        void: '<path d="M14 35q21-29 42 0M18 45q17-19 34 0" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/><circle cx="35" cy="18" r="3" fill="#fff"/>',
+        forge: '<path d="m35 8 4 10 11-5-5 11 11 4-11 4 5 11-11-5-4 11-4-11-11 5 5-11-11-4 11-4-5-11 11 5z" fill="none" stroke="#fff" stroke-width="2"/>',
+        crown: '<path d="m17 24-5-13 12 9 11-13 11 13 12-9-5 18" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="m25 14 2 5m16-5-2 5" stroke="#102137" stroke-width="2"/>'
+      };
+      return `<svg class="beast-art" viewBox="0 0 70 70" role="img" aria-label="${beast.name}"><path d="m11 43 2-20 14 7 9-20 8 20 15-7-3 21 5 8-15 1-11 9-12-9-15-2z" fill="${color}" stroke="#eafcff" stroke-width="2" stroke-linejoin="round"/><circle cx="27" cy="39" r="3" fill="#101a2b"/><circle cx="45" cy="39" r="3" fill="#101a2b"/>${details[beast.art] || ""}</svg>`;
     }
 
     function renderBeasts() {
@@ -462,7 +483,7 @@
         button.className = `beast-card${beast.id === selectedBeast ? " selected" : ""}`;
         button.disabled = !unlocked || game?.running;
         button.setAttribute("aria-pressed", String(beast.id === selectedBeast));
-        button.innerHTML = `${beastSvg(beast)}<span><span class="beast-name">${beast.name}</span><span class="beast-role">${beast.role}</span></span><span class="beast-lock">${unlocked ? (beast.id === selectedBeast ? "SELECTED" : "READY") : `WAVE ${beast.unlock}`}</span>`;
+        button.innerHTML = `${beastSvg(beast)}<span><span class="beast-name">${beast.name}</span><span class="beast-role">${beast.role}</span></span><span class="beast-lock">${unlocked ? (beast.id === selectedBeast ? "SELECTED" : "READY") : `LVL ${beast.unlock}`}</span>`;
         button.addEventListener("click", () => {
           if (!unlocked || game?.running) return;
           selectedBeast = beast.id;
@@ -506,12 +527,13 @@
     function finishRun() {
       if (!game || !game.running) return;
       game.running = false;
-      profile.bestWave = Math.max(profile.bestWave || 0, Math.max(0, game.wave - (game.player.hp <= 0 ? 1 : 0)));
+      const reachedLevel = Math.max(0, game.wave - (game.player.hp <= 0 ? 1 : 0));
+      profile.bestWave = Math.max(profile.bestWave || 0, reachedLevel);
       saveProgress();
       renderBeasts();
       document.getElementById("overlayEyebrow").textContent = "Run complete";
       document.getElementById("overlayTitle").textContent = game.player.hp <= 0 ? "The rift got you." : "Nice run!";
-      document.getElementById("overlayCopy").textContent = `You cleared ${Math.max(0, game.wave - (game.player.hp <= 0 ? 1 : 0))} wave${game.wave === 2 ? "" : "s"} and collected ${game.score} energy cores. Your best wave is ${profile.bestWave}.`;
+      document.getElementById("overlayCopy").textContent = `You reached level ${reachedLevel} and collected ${game.score} energy cores. Your best level is ${profile.bestWave}.`;
       document.getElementById("startButton").innerHTML = 'RUN IT BACK <span aria-hidden="true">→</span>';
       document.getElementById("gameOverlay").style.display = "flex";
       drawScene(game);
@@ -671,6 +693,30 @@
       ctx.save(); ctx.translate(player.x, player.y);
       if (hit && Math.floor(performance.now() / 60) % 2 === 0) ctx.globalAlpha = .45;
       ctx.shadowBlur = 24; ctx.shadowColor = beast.color;
+      ctx.strokeStyle = beast.color; ctx.fillStyle = beast.color; ctx.lineWidth = 5; ctx.lineJoin = "round";
+      if (beast.art === "wing") {
+        ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-34, -22); ctx.lineTo(-28, 1); ctx.lineTo(-17, 10);
+        ctx.moveTo(14, -2); ctx.lineTo(34, -22); ctx.lineTo(28, 1); ctx.lineTo(17, 10); ctx.stroke();
+      } else if (beast.art === "fin") {
+        ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-33, -12); ctx.lineTo(-27, 8); ctx.lineTo(-15, 11);
+        ctx.moveTo(14, 0); ctx.lineTo(33, -12); ctx.lineTo(27, 8); ctx.lineTo(15, 11); ctx.stroke();
+      } else if (beast.art === "thorn" || beast.art === "armor") {
+        ctx.beginPath(); ctx.moveTo(-12, -9); ctx.lineTo(-27, -20); ctx.lineTo(-22, -7);
+        ctx.moveTo(12, -9); ctx.lineTo(27, -20); ctx.lineTo(22, -7); ctx.stroke();
+      } else if (beast.art === "prism" || beast.art === "ice" || beast.art === "storm" || beast.art === "crown") {
+        ctx.beginPath(); ctx.moveTo(-10, -14); ctx.lineTo(-13, -32); ctx.lineTo(0, -19);
+        ctx.lineTo(13, -32); ctx.lineTo(10, -14); ctx.stroke();
+      } else if (beast.art === "void" || beast.art === "forge") {
+        ctx.beginPath(); ctx.ellipse(0, -1, 29, 15, -.4, Math.PI, Math.PI * 2); ctx.stroke();
+      } else if (beast.art === "flame") {
+        ctx.beginPath(); ctx.moveTo(-11, -13); ctx.quadraticCurveTo(-20, -32, -4, -26);
+        ctx.quadraticCurveTo(-5, -38, 9, -29); ctx.lineTo(12, -13); ctx.fill();
+      } else if (beast.art === "star") {
+        ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(4, -21); ctx.lineTo(0, -16); ctx.lineTo(-4, -21); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.moveTo(-10, -14); ctx.lineTo(-13, -30); ctx.lineTo(0, -20);
+        ctx.lineTo(13, -30); ctx.lineTo(10, -14); ctx.stroke();
+      }
       if (attacking) {
         ctx.strokeStyle = beast.color; ctx.globalAlpha *= .8; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.arc(0, 0, beast.range * .68, -.75, .75); ctx.stroke();
@@ -689,14 +735,14 @@
       const p = g.player;
       ctx.save();
       ctx.fillStyle = "rgba(6,10,19,.78)"; ctx.fillRect(16, 15, 178, 62);
-      ctx.fillStyle = "#51f3e0"; ctx.font = "900 17px system-ui"; ctx.fillText(`WAVE ${String(g.wave).padStart(2, "0")}`, 28, 38);
+      ctx.fillStyle = "#51f3e0"; ctx.font = "900 17px system-ui"; ctx.fillText(`LEVEL ${String(g.wave).padStart(2, "0")}`, 28, 38);
       ctx.fillStyle = "rgba(255,255,255,.13)"; ctx.fillRect(28, 51, 142, 9);
       ctx.fillStyle = p.hp > 35 ? "#51f3e0" : "#ff638c"; ctx.fillRect(28, 51, 142 * Math.max(0, p.hp / p.maxHp), 9);
       ctx.fillStyle = "#dce5fa"; ctx.font = "700 10px system-ui"; ctx.fillText(`HP ${Math.max(0, Math.ceil(p.hp))}%`, 28, 72);
       ctx.textAlign = "right"; ctx.fillStyle = "#ffe891"; ctx.font = "900 14px system-ui"; ctx.fillText(`◆ ${g.score}`, 937, 32);
       if (g.transition > 0 && g.wave > 0) {
         ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,.82)"; ctx.font = "900 18px system-ui";
-        ctx.fillText(g.spawnLeft > 0 ? `WAVE ${String(g.wave).padStart(2, "0")}` : "RIFT CLEARED", 480, 69);
+        ctx.fillText(g.spawnLeft > 0 ? `LEVEL ${String(g.wave).padStart(2, "0")}` : "RIFT CLEARED", 480, 69);
       }
       ctx.restore();
     }
