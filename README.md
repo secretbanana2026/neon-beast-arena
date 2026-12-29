@@ -19,4 +19,4 @@ Then open `http://localhost:8000`.
 
 Create a player with a username and password. Saves are stored in that browser's local storage and do not sync to another device. This prototype does not have server-side accounts, password recovery, or online multiplayer; use a made-up password.
 
-The original beasts are Voltiger (available immediately), Emberclaw (unlock at level 4), NovaHorn (level 9), then Prismfang, Duskwing, Ironmaw, Tidebyte, Thornback, Frostflare, Stormpelt, Voidclaw, Starforge, and Riftwarden (level 100). Clear arena waves to reach levels and unlock the full roster; each beast has a distinct look and battle stats.
+The beast roster unlocks as you reach each level: Voltiger at 0, Emberclaw at 4, NovaHorn at 9, Prismfang at 10, Duskwing at 20, Ironmaw at 30, Tidebyte at 40, Thornback at 50, Frostflare at 60, Stormpelt at 70, Voidclaw at 80, Starforge at 90, and Riftwarden at 100. Your best level is saved immediately, even before a run ends. The side panel shows the next unlock and lets you scroll through the full roster.

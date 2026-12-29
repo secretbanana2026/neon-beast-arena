@@ -116,6 +116,11 @@
     .side-panel h2 { margin: 0 0 5px; font-size: 17px; letter-spacing: -.03em; }
     .side-copy { margin: 0 0 14px; color: var(--muted); font-size: 11px; line-height: 1.5; }
     .beast-list { display: grid; max-height: 490px; gap: 9px; overflow-y: auto; padding-right: 4px; }
+    .unlock-progress { margin: 12px 0 14px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: rgba(255,255,255,.025); }
+    .unlock-progress span { display: block; color: var(--muted); font-size: 10px; }
+    .unlock-progress strong { display: block; margin-top: 3px; font-size: 12px; color: var(--ink); }
+    .unlock-progress-track { height: 5px; margin-top: 8px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.08); }
+    .unlock-progress-bar { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--cyan), var(--pink)); }
     .beast-card {
       display: grid; width: 100%; grid-template-columns: 58px 1fr auto; align-items: center; gap: 10px; border: 1px solid var(--line);
       border-radius: 12px; padding: 9px; color: var(--ink); background: rgba(255,255,255,.025); text-align: left; cursor: pointer;
@@ -272,6 +277,11 @@
           <div>
             <h2>Choose your beast</h2>
             <p class="side-copy">Every beast has its own battle style. Clear arena waves to reach levels 10–100 and unlock the full roster.</p>
+            <div class="unlock-progress" id="unlockProgress">
+              <span>Next beast unlock</span>
+              <strong id="nextUnlock">NovaHorn • Level 9</strong>
+              <div class="unlock-progress-track"><div class="unlock-progress-bar" id="unlockProgressBar"></div></div>
+            </div>
             <div class="beast-list" id="beastList"></div>
           </div>
           <div class="stats">
@@ -450,7 +460,27 @@
     function renderSidebar() {
       document.getElementById("bestWave").textContent = profile.bestWave || 0;
       document.getElementById("coreCount").textContent = profile.cores || 0;
+      updateUnlockProgress();
       renderBeasts();
+    }
+
+    function updateUnlockProgress() {
+      const bestLevel = profile.bestWave || 0;
+      const nextBeast = beasts.find(beast => beast.unlock > bestLevel);
+      const nextText = document.getElementById("nextUnlock");
+      const progressBar = document.getElementById("unlockProgressBar");
+      if (!nextBeast) {
+        nextText.textContent = "Full roster unlocked • Level 100";
+        progressBar.style.width = "100%";
+        return;
+      }
+      const previousUnlock = beasts
+        .filter(beast => beast.unlock <= bestLevel)
+        .reduce((highest, beast) => Math.max(highest, beast.unlock), 0);
+      const range = Math.max(1, nextBeast.unlock - previousUnlock);
+      const progress = Math.max(0, Math.min(100, ((bestLevel - previousUnlock) / range) * 100));
+      nextText.textContent = `${nextBeast.name} • Level ${nextBeast.unlock}`;
+      progressBar.style.width = `${progress}%`;
     }
 
     function beastSvg(beast) {
@@ -506,7 +536,7 @@
       game = {
         player: { x: 480, y: 270, hp: 100, maxHp: 100, invulnerable: 0 },
         enemies: [], cores: [], wave: 1, score: 0, kills: 0, attack: 0, attackFlash: 0,
-        spawnLeft: 5, transition: 1.2, running: true, lastDamage: 0, hitFlash: 0, elapsed: 0
+        spawnLeft: 5, transition: 1.2, running: true, lastDamage: 0, hitFlash: 0, elapsed: 0, highestLevel: 1
       };
       keys.clear();
       pointerKeys.clear();
@@ -527,7 +557,7 @@
     function finishRun() {
       if (!game || !game.running) return;
       game.running = false;
-      const reachedLevel = Math.max(0, game.wave - (game.player.hp <= 0 ? 1 : 0));
+      const reachedLevel = Math.max(profile.bestWave || 0, game.highestLevel || 1);
       profile.bestWave = Math.max(profile.bestWave || 0, reachedLevel);
       saveProgress();
       renderBeasts();
@@ -564,8 +594,13 @@
       } else {
         if (g.spawnLeft <= 0 && g.enemies.length === 0) {
           g.transition = 1.6;
-          g.wave += 1;
-          g.spawnLeft = Math.min(3 + g.wave * 2, 18);
+          if (g.wave < 100) g.wave += 1;
+          g.highestLevel = Math.max(g.highestLevel || 1, g.wave);
+          if (g.highestLevel > (profile.bestWave || 0)) {
+            profile.bestWave = g.highestLevel;
+            saveProgress();
+          }
+          g.spawnLeft = g.wave < 100 ? Math.min(3 + g.wave * 2, 18) : 18;
         }
         if (g.spawnLeft > 0) {
           g.spawnTimer = (g.spawnTimer || 0) - dt;
