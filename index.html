@@ -99,6 +99,7 @@
     .arena-panel { padding: 12px; overflow: hidden; }
     .arena-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 6px 12px; }
     .arena-top strong { font-size: 13px; letter-spacing: .05em; }
+    .music-toggle { min-height: 32px; border-radius: 9px; padding: 6px 10px; font-size: 10px; white-space: nowrap; }
     .live-label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; }
     .canvas-wrap { position: relative; overflow: hidden; border: 1px solid rgba(148,185,245,.14); border-radius: 13px; background: #0c1421; }
     canvas { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: none; }
@@ -246,7 +247,7 @@
       </div>
       <div class="game-grid">
         <section class="arena-panel panel">
-          <div class="arena-top"><strong>THE SHATTER ZONE</strong><span class="live-label"><span class="pulse"></span> SURVIVE THE RIFT</span></div>
+          <div class="arena-top"><strong>THE SHATTER ZONE</strong><span class="live-label"><span class="pulse"></span> SURVIVE THE RIFT</span><button class="secondary music-toggle" id="musicToggle" type="button" aria-pressed="true">♫ MUSIC: ON</button></div>
           <div class="canvas-wrap">
             <canvas id="arena" width="960" height="540" aria-label="Battle arena game"></canvas>
             <div class="canvas-overlay" id="gameOverlay">
@@ -303,6 +304,7 @@
   <script>
     "use strict";
     const STORE_KEY = "riftrun.players.v1";
+    const MUSIC_KEY = "riftrun.music.enabled.v1";
     const beasts = [
       { id: "volt", name: "Voltiger", role: "Quick striker", color: "#51f3e0", unlock: 0, speed: 245, range: 102, rate: .36, art: "bolt" },
       { id: "blaze", name: "Emberclaw", role: "Heavy hitter", color: "#ff54b7", unlock: 4, speed: 205, range: 122, rate: .48, art: "flame" },
@@ -332,12 +334,122 @@
     let animationId = 0;
     let lastFrame = 0;
     let attackQueued = false;
+    let musicEnabled = localStorage.getItem(MUSIC_KEY) !== "false";
+    let audioContext = null;
+    let musicTimer = null;
+    let nextMusicBeat = 0;
+    let musicStep = 0;
     const keys = new Set();
     const pointerKeys = new Set();
     const storedPlayers = () => {
       try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); }
       catch { return {}; }
     };
+
+    function updateMusicButton() {
+      const button = document.getElementById("musicToggle");
+      button.textContent = musicEnabled ? "♫ MUSIC: ON" : "♫ MUSIC: OFF";
+      button.setAttribute("aria-pressed", String(musicEnabled));
+    }
+
+    function ensureAudio() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error("This browser does not support game music.");
+      if (!audioContext) audioContext = new AudioContextClass();
+      if (audioContext.state === "suspended") audioContext.resume();
+      return audioContext;
+    }
+
+    function playTone(frequency, start, duration, type, volume, endFrequency = frequency) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      if (endFrequency !== frequency) oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), start + duration);
+      gain.gain.setValueAtTime(.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + .012);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + .02);
+    }
+
+    function playNoise(start, duration, volume, highPass) {
+      const length = Math.ceil(audioContext.sampleRate * duration);
+      const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+      const source = audioContext.createBufferSource();
+      const filter = audioContext.createBiquadFilter();
+      const gain = audioContext.createGain();
+      source.buffer = buffer;
+      filter.type = "highpass";
+      filter.frequency.value = highPass;
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioContext.destination);
+      source.start(start);
+      source.stop(start + duration);
+    }
+
+    function schedulePopBeat() {
+      if (!audioContext || !musicEnabled) return;
+      const bpm = 116;
+      const beatLength = 60 / bpm;
+      const bassNotes = [55, 55, 65.41, 65.41, 73.42, 73.42, 49, 49];
+      const melody = [440, 523.25, 587.33, 659.25, 587.33, 523.25, 493.88, 392];
+      while (nextMusicBeat < audioContext.currentTime + .12) {
+        const beat = musicStep % 16;
+        const bar = Math.floor(musicStep / 16);
+        const time = nextMusicBeat;
+        const bass = bassNotes[Math.floor(beat / 2)];
+        if (beat % 2 === 0) playTone(125, time, .22, "sine", .13, 42);
+        if (beat % 2 === 0) playTone(bass, time, .23, "sawtooth", .045, bass * .985);
+        if (beat === 4 || beat === 12) playNoise(time, .13, .065, 1100);
+        if (beat % 2 === 1) playNoise(time, .035, .018, 6500);
+        if (beat % 2 === 0) {
+          const note = melody[(beat / 2 + bar * 2) % melody.length];
+          playTone(note, time, .2, "triangle", .025);
+        }
+        if (beat === 0) {
+          const chord = [220, 261.63, 329.63];
+          chord.forEach((note, index) => playTone(note * (bar % 4 === 3 ? .89 : 1), time, beatLength * 3.7, "sine", .012 + index * .002));
+        }
+        nextMusicBeat += beatLength / 2;
+        musicStep += 1;
+      }
+    }
+
+    function startMusic() {
+      if (!musicEnabled || musicTimer) return;
+      try {
+        ensureAudio();
+        nextMusicBeat = audioContext.currentTime + .05;
+        musicTimer = window.setInterval(schedulePopBeat, 25);
+      } catch (error) {
+        musicEnabled = false;
+        localStorage.setItem(MUSIC_KEY, "false");
+        updateMusicButton();
+        document.getElementById("overlayCopy").textContent = error instanceof Error ? error.message : "Could not start game music.";
+      }
+    }
+
+    function stopMusic() {
+      if (musicTimer) window.clearInterval(musicTimer);
+      musicTimer = null;
+      if (audioContext && audioContext.state !== "closed") audioContext.suspend();
+    }
+
+    document.getElementById("musicToggle").addEventListener("click", () => {
+      musicEnabled = !musicEnabled;
+      localStorage.setItem(MUSIC_KEY, String(musicEnabled));
+      updateMusicButton();
+      if (musicEnabled) startMusic();
+      else stopMusic();
+    });
 
     function setMode(nextMode) {
       mode = nextMode;
@@ -448,6 +560,7 @@
 
     document.getElementById("logoutButton").addEventListener("click", () => {
       stopRun();
+      stopMusic();
       profile = null;
       playerName = "";
       gameView.style.display = "none";
@@ -541,6 +654,7 @@
       keys.clear();
       pointerKeys.clear();
       attackQueued = false;
+      startMusic();
       document.getElementById("gameOverlay").style.display = "none";
       lastFrame = performance.now();
       cancelAnimationFrame(animationId);
@@ -804,6 +918,7 @@
     window.addEventListener("keyup", event => keys.delete(event.key));
     window.addEventListener("blur", () => { keys.clear(); pointerKeys.clear(); });
 
+    updateMusicButton();
     drawIdleArena();
   </script>
 </body>
